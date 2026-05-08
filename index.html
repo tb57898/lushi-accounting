@@ -1,0 +1,2331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1565C0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>卢氏记账V1.0</title>
+<link rel="manifest" href="manifest.json">
+<style>
+/* ========== CSS变量 ========== */
+:root {
+  --primary: #1565C0;
+  --primary-light: #1976D2;
+  --primary-dark: #0D47A1;
+  --success: #4CAF50;
+  --warning: #FF9800;
+  --danger: #F44336;
+  --bg: #F5F5F5;
+  --card: #FFFFFF;
+  --text: #212121;
+  --text-secondary: #757575;
+  --border: #E0E0E0;
+  --tab-height: 48px;
+  --header-height: 52px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --radius: 10px;
+  --radius-sm: 6px;
+}
+
+/* ========== 全局重置 ========== */
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 15px;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ========== 应用容器 ========== */
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ========== 头部 ========== */
+#header {
+  height: var(--header-height);
+  background: var(--primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: bold;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 10;
+}
+#header .header-right {
+  position: absolute;
+  right: 12px;
+  top: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#header .header-btn {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 20px;
+  padding: 4px 8px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+#header .header-btn:active { opacity: 0.7; }
+
+/* ========== 内容区 ========== */
+#content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ========== 页面 ========== */
+.page {
+  display: none;
+  padding: 12px 14px;
+  padding-bottom: 20px;
+}
+.page.active { display: block; }
+.page-title { font-size: 18px; font-weight: bold; margin-bottom: 12px; }
+
+/* ========== 底部导航 ========== */
+#tabbar {
+  display: flex;
+  height: calc(var(--tab-height) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+  z-index: 10;
+}
+.tab-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: var(--text-secondary);
+  background: none;
+  border: none;
+  cursor: pointer;
+  gap: 1px;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+.tab-item .tab-icon { font-size: 20px; line-height: 1.2; }
+.tab-item.active { color: var(--primary); }
+.tab-item:active { opacity: 0.6; }
+
+/* ========== 卡片 ========== */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-bottom: 10px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+.card-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+/* ========== 折叠卡片 ========== */
+.collapse-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+  padding: 2px 0;
+}
+.collapse-header:active { opacity: 0.7; }
+.collapse-toggle { font-size: 14px; color: var(--text-secondary); transition: transform 0.2s; }
+.collapse-toggle.open { transform: rotate(90deg); }
+.collapse-body { overflow: hidden; transition: max-height 0.3s ease; max-height: 2000px; }
+.collapse-body.collapsed { max-height: 0; padding-top: 0; padding-bottom: 0; }
+
+/* ========== 今日概览 ========== */
+.today-overview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 6px;
+}
+.today-stat {
+  text-align: center;
+  padding: 6px 0;
+}
+.today-stat .stat-label { font-size: 12px; color: var(--text-secondary); }
+.today-stat .stat-value { font-size: 20px; font-weight: bold; margin-top: 2px; }
+.today-stat .stat-value.green { color: var(--success); }
+.today-stat .stat-value.red { color: var(--danger); }
+.today-stat .stat-value.blue { color: var(--primary); }
+.today-date { font-size: 13px; color: var(--text-secondary); }
+
+/* ========== 总欠款提醒 ========== */
+.debt-card {
+  background: linear-gradient(135deg, #FFF3E0, #FFECB3);
+  border: 1px solid #FFE0B2;
+  cursor: pointer;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.debt-card:active { opacity: 0.8; }
+.debt-left { display: flex; flex-direction: column; gap: 2px; }
+.debt-label { font-size: 13px; color: var(--text-secondary); }
+.debt-amount { font-size: 22px; font-weight: bold; color: var(--danger); }
+.debt-count { font-size: 12px; color: var(--text-secondary); }
+.debt-arrow { font-size: 20px; color: var(--text-secondary); }
+
+/* ========== 记录列表 ========== */
+.record-list { list-style: none; }
+.record-item {
+  display: flex;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s;
+}
+.record-item:last-child { border-bottom: none; }
+.record-item:active { background: #f0f0f0; margin: 0 -14px; padding: 10px 14px; }
+.record-info { flex: 1; min-width: 0; }
+.record-merchant { font-size: 15px; font-weight: 600; }
+.record-items { font-size: 13px; color: var(--text-secondary); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.record-right { text-align: right; flex-shrink: 0; margin-left: 10px; }
+.record-amount { font-size: 20px; font-weight: bold; }
+.record-status { font-size: 12px; margin-top: 2px; white-space: nowrap; }
+.status-paid { color: var(--success); }
+.status-partial { color: var(--warning); }
+.status-unpaid { color: var(--danger); }
+
+/* ========== 左滑操作 ========== */
+.record-item-wrap {
+  position: relative;
+  overflow: hidden;
+}
+.record-slide-actions {
+  position: absolute;
+  top: 0;
+  right: -200px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  transition: right 0.25s ease;
+  z-index: 2;
+}
+.record-slide-actions.show { right: 0; }
+.slide-btn {
+  height: 100%;
+  padding: 0 16px;
+  border: none;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+.slide-btn.pay { background: var(--success); }
+.slide-btn.edit { background: var(--primary); }
+.slide-btn.delete { background: var(--danger); }
+.record-content {
+  position: relative;
+  z-index: 1;
+  background: var(--card);
+  transition: transform 0.25s ease;
+}
+.record-content.slid { transform: translateX(-80px); }
+
+/* ========== 空态 ========== */
+.empty-state {
+  text-align: center;
+  padding: 50px 20px;
+  color: var(--text-secondary);
+}
+.empty-state .empty-icon { font-size: 48px; margin-bottom: 10px; }
+.empty-state .empty-text { font-size: 14px; }
+
+
+
+/* ========== 表单 ========== */
+.form-group { margin-bottom: 14px; }
+.form-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+.form-row {
+  display: flex;
+  gap: 10px;
+}
+.form-row .form-group { flex: 1; }
+.form-input, .form-select, .form-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  color: var(--text);
+  background: var(--card);
+  outline: none;
+  transition: border-color 0.2s;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--primary); }
+.form-textarea { resize: vertical; min-height: 60px; }
+.input-with-btn {
+  display: flex;
+  gap: 8px;
+}
+.input-with-btn .form-input { flex: 1; }
+.input-with-btn .btn-sm { flex-shrink: 0; }
+
+/* ========== 货品筹码标签 ========== */
+.item-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  min-height: 48px;
+  margin-bottom: 6px;
+  margin-top: 4px;
+}
+.item-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  font-size: 13px;
+  background: #E3F2FD;
+  color: var(--primary);
+  border-radius: 16px;
+  line-height: 1.3;
+}
+.item-chip .chip-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--text-secondary);
+  cursor: pointer;
+  margin-left: 2px;
+  border-radius: 50%;
+}
+.item-chip .chip-del:active { background: rgba(0,0,0,0.1); }
+
+/* ========== 添加货品相关按钮 ========== */
+.add-item-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 14px;
+  font-size: 13px;
+  border: 1px dashed var(--primary);
+  background: #F5F8FF;
+  color: var(--primary);
+  border-radius: 16px;
+  cursor: pointer;
+  margin: 4px 0;
+}
+.add-item-btn:active { opacity: 0.7; }
+
+/* ========== 常用货品快捷区 ========== */
+.quick-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  align-items: center;
+}
+.quick-item-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 8px;
+  font-size: 12px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.quick-item-btn:active { background: #E3F2FD; border-color: var(--primary); color: var(--primary); }
+.quick-item-btn .del-quick {
+  font-size: 10px;
+  color: var(--danger);
+  cursor: pointer;
+  opacity: 0.5;
+  margin-left: 1px;
+}
+.quick-item-btn .del-quick:active { opacity: 1; }
+.quick-label { font-size: 12px; color: var(--text-secondary); }
+.add-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  font-size: 12px;
+  background: #E3F2FD;
+  border: 1px dashed var(--primary);
+  border-radius: 14px;
+  color: var(--primary);
+  cursor: pointer;
+}
+
+/* ========== 货品输入弹窗 ========== */
+.item-modal-inner { padding: 4px 0; }
+.item-modal-inner .item-field { margin-bottom: 12px; }
+.item-modal-inner .item-field-label { font-size: 13px; color: var(--text-secondary); font-weight: 600; margin-bottom: 4px; display: block; }
+.item-modal-inner .item-field-row { display: flex; gap: 8px; align-items: center; }
+.item-modal-inner .item-field-row .form-input { flex: 1; }
+.item-modal-inner .item-field-row .unit-input { width: 70px; flex: none; }
+
+/* ========== 标签 ========== */
+.tag-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.tag {
+  display: inline-block;
+  padding: 4px 10px;
+  font-size: 13px;
+  background: #E3F2FD;
+  color: var(--primary);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.tag:active { opacity: 0.7; }
+
+/* ========== 金额输入 ========== */
+.amount-input-wrap {
+  position: relative;
+}
+.amount-input-wrap .currency { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--text-secondary); }
+.amount-input-wrap .form-input { padding-left: 24px; }
+.amount-input-wrap .btn-fully {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 4px 10px;
+  font-size: 13px;
+  background: #E8F5E9;
+  color: var(--success);
+  border: 1px solid #C8E6C9;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* ========== 按钮 ========== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 20px;
+  font-size: 16px;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-weight: 600;
+  transition: opacity 0.2s;
+  width: 100%;
+}
+.btn:active { opacity: 0.8; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-success { background: var(--success); color: #fff; }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-outline {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.btn-sm { padding: 6px 14px; font-size: 14px; width: auto; }
+.btn-group { display: flex; gap: 10px; margin-top: 16px; }
+.btn-group .btn { flex: 1; }
+
+/* ========== 商户列表 ========== */
+.merchant-list { list-style: none; }
+.merchant-item {
+  display: flex;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.merchant-item:last-child { border-bottom: none; }
+.merchant-item:active { background: #f0f0f0; margin: 0 -14px; padding: 12px 14px; }
+.merchant-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #E3F2FD;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+  margin-right: 12px;
+}
+.merchant-info { flex: 1; min-width: 0; }
+.merchant-name { font-size: 15px; font-weight: 600; }
+.merchant-meta { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.merchant-debt { font-size: 16px; font-weight: bold; color: var(--danger); flex-shrink: 0; }
+
+/* ========== 搜索框 ========== */
+.search-bar {
+  display: flex;
+  align-items: center;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border: 1px solid transparent;
+  transition: border-color 0.2s;
+}
+.search-bar:focus-within { border-color: var(--primary); background: var(--card); }
+.search-bar .search-icon { font-size: 16px; margin-right: 8px; color: var(--text-secondary); }
+.search-bar input {
+  flex: 1;
+  border: none;
+  background: none;
+  font-size: 15px;
+  outline: none;
+  color: var(--text);
+}
+
+/* ========== 商户详情 ========== */
+.detail-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 16px;
+  gap: 12px;
+}
+.detail-header .back-btn {
+  font-size: 20px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  color: var(--text);
+}
+.detail-info-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-bottom: 10px;
+}
+.detail-info-card .info-row {
+  display: flex;
+  align-items: center;
+  padding: 6px 0;
+  font-size: 14px;
+}
+.detail-info-card .info-row .info-label { color: var(--text-secondary); width: 60px; flex-shrink: 0; }
+.detail-info-card .info-row .info-value { flex: 1; }
+.detail-info-card .info-row .info-value a { color: var(--primary); text-decoration: none; }
+.detail-stats {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.detail-stat {
+  flex: 1;
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 12px;
+  text-align: center;
+}
+.detail-stat .num { font-size: 20px; font-weight: bold; }
+.detail-stat .num.red { color: var(--danger); }
+.detail-stat .num.green { color: var(--success); }
+.detail-stat .label { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+/* ========== 弹窗 ========== */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.5);
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal-content {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 20px;
+  width: 90%;
+  max-width: 400px;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+.modal-title { font-size: 18px; font-weight: bold; margin-bottom: 12px; }
+.modal-body { font-size: 15px; line-height: 1.6; color: var(--text-secondary); }
+.modal-body p { margin-bottom: 8px; }
+.modal-footer { margin-top: 16px; display: flex; gap: 10px; }
+.modal-footer .btn { flex: 1; }
+
+/* ========== 统计 ========== */
+.stat-filter-bar {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.stat-filter-bar::-webkit-scrollbar { display: none; }
+.stat-filter-btn {
+  padding: 6px 14px;
+  font-size: 13px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.stat-filter-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.stat-filter-btn:active { opacity: 0.7; }
+
+.stat-overview {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.stat-box {
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  padding: 10px 6px;
+  text-align: center;
+}
+.stat-box .num { font-size: 16px; font-weight: bold; }
+.stat-box .num.green { color: var(--success); }
+.stat-box .num.red { color: var(--danger); }
+.stat-box .num.blue { color: var(--primary); }
+.stat-box .label { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+
+.merchant-stat-item {
+  display: flex;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.merchant-stat-item:last-child { border-bottom: none; }
+.merchant-stat-item .ms-name { flex: 1; font-size: 14px; }
+.merchant-stat-item .ms-count { font-size: 12px; color: var(--text-secondary); width: 40px; text-align: center; }
+.merchant-stat-item .ms-amount { font-size: 14px; font-weight: 600; width: 80px; text-align: right; }
+.merchant-stat-item .ms-progress {
+  width: 50px;
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-left: 8px;
+}
+.merchant-stat-item .ms-progress .bar {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s;
+}
+.daily-trend { overflow-x: auto; }
+.daily-trend table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.daily-trend th, .daily-trend td { padding: 6px 8px; text-align: center; border-bottom: 1px solid var(--border); }
+.daily-trend th { color: var(--text-secondary); font-weight: 600; }
+.daily-trend td.green { color: var(--success); }
+.daily-trend td.red { color: var(--danger); }
+
+/* ========== 关于区 ========== */
+.about-section { margin-top: 20px; text-align: center; padding: 20px 0; }
+.about-section .version { font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; }
+.about-section .help-link { font-size: 14px; color: var(--primary); cursor: pointer; }
+
+/* ========== 数据管理按钮 ========== */
+.data-mgmt { margin-top: 16px; }
+.data-mgmt .mgmt-btn {
+  display: flex;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  font-size: 15px;
+}
+.data-mgmt .mgmt-btn:last-child { border-bottom: none; }
+.data-mgmt .mgmt-btn:active { opacity: 0.7; }
+.data-mgmt .mgmt-btn .mgmt-icon { font-size: 20px; margin-right: 12px; }
+.data-mgmt .mgmt-btn .mgmt-text { flex: 1; }
+.data-mgmt .mgmt-btn .mgmt-arrow { font-size: 16px; color: var(--text-secondary); }
+.data-mgmt .mgmt-btn.danger .mgmt-text { color: var(--danger); }
+.data-mgmt .mgmt-btn .file-input { display: none; }
+
+/* ========== 经营总览大数字 ========== */
+.ops-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 6px;
+}
+.ops-grid.full { grid-template-columns: 1fr; }
+.ops-item {
+  text-align: center;
+  padding: 10px 4px;
+}
+.ops-item .ops-num { font-size: 24px; font-weight: bold; }
+.ops-item .ops-num.green { color: var(--success); }
+.ops-item .ops-num.red { color: var(--danger); }
+.ops-item .ops-num.blue { color: var(--primary); }
+.ops-item .ops-label { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+/* ========== 商户排行榜 ========== */
+.rank-item {
+  display: flex;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.rank-item:last-child { border-bottom: none; }
+.rank-item .rank-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-right: 10px;
+}
+.rank-item .rank-badge.rank1 { font-size: 18px; background: #FFF8E1; }
+.rank-item .rank-badge.rank2 { font-size: 16px; background: #F5F5F5; }
+.rank-item .rank-badge.rank3 { font-size: 15px; background: #FFF3E0; }
+.rank-item .rank-badge.rank-other { background: var(--bg); color: var(--text-secondary); }
+.rank-item .rank-name { flex: 1; font-size: 14px; font-weight: 500; }
+.rank-item .rank-amount { font-size: 15px; font-weight: 600; width: 90px; text-align: right; }
+.rank-item .rank-progress {
+  width: 50px;
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-left: 8px;
+  flex-shrink: 0;
+}
+.rank-item .rank-progress .bar { height: 100%; border-radius: 3px; transition: width 0.3s; }
+
+/* ========== 最近动态 ========== */
+.activity-item {
+  display: flex;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.activity-item:last-child { border-bottom: none; }
+.activity-item .activity-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+.activity-item .activity-body { flex: 1; }
+.activity-item .activity-title { font-size: 14px; }
+.activity-item .activity-meta { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.activity-item .activity-amount { font-size: 14px; font-weight: 600; }
+
+/* ========== 模态框滚动条 ========== */
+.modal-content::-webkit-scrollbar { width: 4px; }
+.modal-content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* ========== 内容区滚动条 ========== */
+#content::-webkit-scrollbar { width: 4px; }
+#content::-webkit-scrollbar-thumb { background: transparent; }
+#content:hover::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* ========== 过渡动画 ========== */
+.page { animation: fadeIn 0.2s ease; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* ========== 隐藏文件输入 ========== */
+.hidden-input { display: none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 头部 -->
+  <div id="header">
+    <span id="headerTitle">卢氏记账V1.0</span>
+    <div class="header-right" id="headerRight"></div>
+  </div>
+
+  <!-- 内容区 -->
+  <div id="content">
+
+    <!-- ===== 页面1: 首页 ===== -->
+    <section class="page active" id="pageHome">
+      <!-- 今日概览 -->
+      <div class="card" id="todayOverview">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="today-date" id="todayDate">加载中...</span>
+          <span class="today-date">今日</span>
+        </div>
+        <div class="today-overview">
+          <div class="today-stat"><div class="stat-label">笔数</div><div class="stat-value blue" id="todayCount">0</div></div>
+          <div class="today-stat"><div class="stat-label">总金额</div><div class="stat-value" id="todayTotal">¥0</div></div>
+          <div class="today-stat"><div class="stat-label">已收</div><div class="stat-value green" id="todayPaid">¥0</div></div>
+          <div class="today-stat"><div class="stat-label">未收</div><div class="stat-value red" id="todayUnpaid">¥0</div></div>
+        </div>
+      </div>
+
+      <!-- 总欠款提醒 -->
+      <div class="card debt-card" onclick="showPage('pageMerchantList')">
+        <div class="debt-left">
+          <span class="debt-label">📋 当前总欠款</span>
+          <span class="debt-amount" id="totalDebt">¥0</span>
+          <span class="debt-count" id="totalUnsettled">共0笔未结清</span>
+        </div>
+        <span class="debt-arrow">›</span>
+      </div>
+
+      <!-- 今日记录详情 -->
+      <div class="card" id="todayDetailCard" style="padding-bottom:6px;">
+        <div class="card-title">今日记录</div>
+        <ul class="record-list" id="todayRecordsDetail"></ul>
+        <div class="empty-state" id="emptyTodayDetail" style="display:none;">
+          <div class="empty-text">今日暂无记录</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 页面2: 记账 ===== -->
+    <section class="page" id="pageRecord">
+      <div class="card">
+        <!-- 类型切换 -->
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <button class="btn btn-sm" id="typeDeliveryBtn" style="flex:1;background:var(--primary);color:#fff;border:none;padding:8px;border-radius:6px;font-size:14px;font-weight:600;" onclick="switchRecordType('delivery')">📦 送货</button>
+          <button class="btn btn-sm" id="typeStallBtn" style="flex:1;background:var(--bg);color:var(--text-secondary);border:1px solid var(--border);padding:8px;border-radius:6px;font-size:14px;font-weight:600;" onclick="switchRecordType('stall')">🏪 摆摊</button>
+        </div>
+        <!-- 商户选择（送货模式） -->
+        <div class="form-group" id="merchantSelectGroup">
+          <label class="form-label">商户</label>
+          <div class="input-with-btn">
+            <select class="form-select" id="recordMerchant"></select>
+            <button class="btn btn-sm btn-outline" onclick="openAddMerchantModal()">＋新建</button>
+          </div>
+        </div>
+        <!-- 摆摊显示（摆摊模式） -->
+        <div class="form-group" id="stallDisplayGroup" style="display:none;">
+          <label class="form-label">商户</label>
+          <div style="padding:10px 12px;background:var(--bg);border-radius:6px;font-size:15px;color:var(--text);font-weight:600;">🏪 摆摊/自来客</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">日期</label>
+          <input class="form-input" type="date" id="recordDate">
+        </div>
+        <div class="form-group">
+          <label class="form-label">货品</label>
+          <!-- 货品筹码容器 -->
+          <div class="item-chips" id="itemChips"></div>
+          <!-- 添加货品按钮 -->
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+            <button class="add-item-btn" onclick="openItemModal()">➕ 添加货品</button>
+          </div>
+          <!-- 常用货品快捷选择 -->
+          <div class="quick-items" id="quickItems"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">总金额 (¥)</label>
+            <div class="amount-input-wrap">
+              <span class="currency">¥</span>
+              <input class="form-input" type="number" step="0.01" min="0" id="recordTotal" placeholder="0" style="padding-left:24px;">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">已付金额 (¥)</label>
+            <div class="amount-input-wrap">
+              <span class="currency">¥</span>
+              <input class="form-input" type="number" step="0.01" min="0" id="recordPaid" placeholder="0" style="padding-left:24px;">
+              <button class="btn-fully" onclick="setFullyPaid()">全付</button>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">备注</label>
+          <input class="form-input" type="text" id="recordNote" placeholder="选填">
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-success" onclick="markAsPaid()">✅ 标记已支付</button>
+          <button class="btn btn-primary" onclick="saveRecord()">📝 保存记录</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 页面3: 商户 ===== -->
+    <section class="page" id="pageMerchantList">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+        <div class="search-bar" style="flex:1;margin-bottom:0;">
+          <span class="search-icon">🔍</span>
+          <input type="text" placeholder="搜索商户..." id="merchantSearch" oninput="renderMerchantList()">
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openAddMerchantModal()" style="width:auto;white-space:nowrap;">＋新增</button>
+      </div>
+      <ul class="merchant-list" id="merchantList"></ul>
+      <div class="empty-state" id="emptyMerchant" style="display:none;">
+        <div class="empty-icon">🏪</div>
+        <div class="empty-text">还没有商户<br>点击 "＋新增" 添加第一个商户</div>
+      </div>
+    </section>
+
+    <!-- ===== 页面3-2: 商户详情 ===== -->
+    <section class="page" id="pageMerchantDetail">
+      <div class="detail-header">
+        <button class="back-btn" onclick="showPage('pageMerchantList')">‹</button>
+        <span style="font-size:18px;font-weight:bold;" id="merchantDetailName">商户详情</span>
+      </div>
+      <div class="detail-info-card" id="merchantDetailInfo"></div>
+      <div class="detail-stats" id="merchantDetailStats"></div>
+      <div class="card">
+        <div class="card-title">送货记录</div>
+        <ul class="record-list" id="merchantDetailRecords"></ul>
+        <div class="empty-state" id="emptyMerchantDetail" style="display:none;">
+          <div class="empty-text">暂无记录</div>
+        </div>
+      </div>
+      <div class="btn-group" style="flex-direction:column;">
+        <button class="btn btn-success" onclick="settleMerchant()">💰 一键结清</button>
+        <button class="btn btn-danger" onclick="deleteMerchantConfirm()">🗑️ 删除商户</button>
+      </div>
+    </section>
+
+    <!-- ===== 页面4: 经营 ===== -->
+    <section class="page" id="pageSettings">
+      <!-- 📈 经营总览 -->
+      <div class="card">
+        <div class="card-title">📈 经营总览</div>
+        <div class="ops-grid" id="opsGrid"></div>
+        <div class="ops-grid full" id="opsGridFull"></div>
+      </div>
+
+      <!-- 📊 统计查询 -->
+      <div class="card">
+        <div class="card-title">📊 统计查询</div>
+        <div class="stat-filter-bar" id="settingsStatFilterBar"></div>
+        <div id="settingsCustomDate" style="display:none;">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">开始日期</label>
+              <input class="form-input" type="date" id="settingsDateStart">
+            </div>
+            <div class="form-group">
+              <label class="form-label">结束日期</label>
+              <input class="form-input" type="date" id="settingsDateEnd">
+            </div>
+          </div>
+          <button class="btn btn-sm btn-primary" onclick="applySettingsCustomDate()" style="margin-top:4px;">查询</button>
+        </div>
+        <!-- 商户筛选 -->
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <select class="form-select" id="settingsMerchantFilter" style="flex:1;font-size:14px;padding:8px 10px;" onchange="applySettingsMerchantFilter()">
+            <option value="all">🏢 全部商户</option>
+          </select>
+        </div>
+        <div class="search-bar" style="margin-bottom:10px;">
+          <span class="search-icon">🔍</span>
+          <input type="text" placeholder="搜索商户名称..." id="settingsMerchantSearch" oninput="applySettingsMerchantSearch()">
+        </div>
+        <div class="stat-overview" id="settingsStatOverview"></div>
+        <!-- 分类统计 -->
+        <div id="settingsCategoryStats" style="margin-bottom:10px;"></div>
+        <div style="font-size:14px;font-weight:600;color:var(--text-secondary);margin:12px 0 4px;">按商户统计</div>
+        <div id="settingsMerchantStats"></div>
+        <div style="font-size:14px;font-weight:600;color:var(--text-secondary);margin:12px 0 4px;">每日趋势</div>
+        <div class="daily-trend" id="settingsDailyTrend"></div>
+      </div>
+
+      <!-- 💾 数据管理 -->
+      <div class="card" id="settingsDataMgmt">
+        <div class="card-title">💾 数据管理</div>
+        <div class="data-mgmt">
+          <div class="mgmt-btn" onclick="exportData()">
+            <span class="mgmt-icon">📤</span>
+            <span class="mgmt-text">导出数据备份</span>
+            <span class="mgmt-arrow">›</span>
+          </div>
+          <div class="mgmt-btn" onclick="document.getElementById('settingsImportFileInput').click()">
+            <span class="mgmt-icon">📥</span>
+            <span class="mgmt-text">从备份恢复</span>
+            <span class="mgmt-arrow">›</span>
+            <input type="file" accept=".json" id="settingsImportFileInput" class="hidden-input" onchange="importData(event)">
+          </div>
+          <div class="mgmt-btn" onclick="showDataGuide()">
+            <span class="mgmt-icon">📖</span>
+            <span class="mgmt-text">数据迁移说明</span>
+            <span class="mgmt-arrow">›</span>
+          </div>
+          <div class="mgmt-btn danger" onclick="clearAllData()">
+            <span class="mgmt-icon">🔄</span>
+            <span class="mgmt-text">清除所有数据</span>
+            <span class="mgmt-arrow">›</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部关于区 -->
+      <div class="about-section">
+        <div class="version">卢氏记账V1.0</div>
+        <div class="help-link" onclick="showDataGuide()">📖 数据迁移说明</div>
+        <div style="font-size:12px;color:var(--text-secondary);margin-top:6px;">基于 PWA 技术的本地记账工具</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 底部导航 -->
+  <div id="tabbar">
+    <button class="tab-item active" data-page="pageHome" onclick="switchTab('pageHome', this)">
+      <span class="tab-icon">🏠</span><span>首页</span>
+    </button>
+    <button class="tab-item" data-page="pageRecord" onclick="switchTab('pageRecord', this)">
+      <span class="tab-icon">✏️</span><span>记账</span>
+    </button>
+    <button class="tab-item" data-page="pageMerchantList" onclick="switchTab('pageMerchantList', this)">
+      <span class="tab-icon">🏪</span><span>商户</span>
+    </button>
+    <button class="tab-item" data-page="pageSettings" onclick="switchTab('pageSettings', this)">
+      <span class="tab-icon">📊</span><span>经营</span>
+    </button>
+  </div>
+
+
+
+  <!-- ===== 通用弹窗 ===== -->
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModal()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <div class="modal-title" id="modalTitle">提示</div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== 数据层 ====================
+
+/** 存储前缀 */
+const PREFIX = 'seafood_app_';
+
+// ----- 工具函数 -----
+function genId() { return Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6); }
+function today() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+function getWeekday(dateStr) {
+  const days = ['周日','周一','周二','周三','周四','周五','周六'];
+  return days[new Date(dateStr).getDay()];
+}
+function formatDate(dateStr) {
+  const parts = dateStr.split('-');
+  return `${parseInt(parts[1])}月${parseInt(parts[2])}日`;
+}
+
+// ----- 商户操作 -----
+function getMerchants() {
+  try { return JSON.parse(localStorage.getItem(PREFIX + 'merchants') || '[]'); } catch(e) { return []; }
+}
+function saveMerchants(list) {
+  localStorage.setItem(PREFIX + 'merchants', JSON.stringify(list));
+}
+function addMerchant(data) {
+  const list = getMerchants();
+  const merchant = {
+    id: genId(),
+    name: data.name.trim(),
+    phone: (data.phone || '').trim(),
+    address: (data.address || '').trim(),
+    note: (data.note || '').trim(),
+    createdAt: new Date().toISOString()
+  };
+  if (!merchant.name) return null;
+  list.push(merchant);
+  saveMerchants(list);
+  return merchant;
+}
+function updateMerchant(id, data) {
+  let list = getMerchants();
+  const idx = list.findIndex(m => m.id === id);
+  if (idx === -1) return;
+  Object.assign(list[idx], data);
+  saveMerchants(list);
+}
+function deleteMerchantById(id) {
+  let list = getMerchants();
+  list = list.filter(m => m.id !== id);
+  saveMerchants(list);
+  // 级联删除该商户的所有记录
+  let records = getRecords();
+  records = records.filter(r => r.merchantId !== id);
+  saveRecords(records);
+}
+
+// ----- 记录操作 -----
+function getRecords() {
+  try { return JSON.parse(localStorage.getItem(PREFIX + 'records') || '[]').map(r => ({ type: 'delivery', ...r })); } catch(e) { return []; }
+}
+function saveRecords(list) {
+  localStorage.setItem(PREFIX + 'records', JSON.stringify(list));
+}
+function addRecord(data) {
+  const list = getRecords();
+  const total = Number(data.totalAmount) || 0;
+  const paid = Number(data.paidAmount) || 0;
+  const record = {
+    id: genId(),
+    type: data.type || 'delivery',
+    merchantId: data.merchantId || '',
+    merchantName: data.merchantName || '',
+    date: data.date || today(),
+    items: (data.items || '').trim(),
+    totalAmount: total,
+    paidAmount: paid,
+    isFullyPaid: paid >= total && total > 0,
+    note: (data.note || '').trim(),
+    createdAt: new Date().toISOString()
+  };
+  list.push(record);
+  saveRecords(list);
+  return record;
+}
+function updateRecord(id, data) {
+  let list = getRecords();
+  const idx = list.findIndex(r => r.id === id);
+  if (idx === -1) return;
+  const r = list[idx];
+  if (data.totalAmount !== undefined) r.totalAmount = Number(data.totalAmount);
+  if (data.paidAmount !== undefined) r.paidAmount = Number(data.paidAmount);
+  if (data.items !== undefined) r.items = data.items.trim();
+  if (data.date !== undefined) r.date = data.date;
+  if (data.note !== undefined) r.note = data.note.trim();
+  if (data.merchantId !== undefined) r.merchantId = data.merchantId;
+  if (data.merchantName !== undefined) r.merchantName = data.merchantName;
+  if (data.type !== undefined) r.type = data.type;
+  // 自动判断是否结清
+  r.isFullyPaid = r.paidAmount >= r.totalAmount && r.totalAmount > 0;
+  saveRecords(list);
+}
+function deleteRecordById(id) {
+  let list = getRecords();
+  list = list.filter(r => r.id !== id);
+  saveRecords(list);
+}
+function getTodayRecords() {
+  return getRecords().filter(r => r.date === today());
+}
+function getMerchantRecords(merchantId) {
+  return getRecords().filter(r => r.merchantId === merchantId);
+}
+/** 计算某商户总欠款 */
+function calcMerchantDebt(merchantId) {
+  return getRecords()
+    .filter(r => r.merchantId === merchantId && !r.isFullyPaid)
+    .reduce((sum, r) => sum + (r.totalAmount - r.paidAmount), 0);
+}
+/** 计算所有总欠款（仅计算送货类型，摆摊不存在欠款概念） */
+function calcTotalDebt() {
+  const records = getRecords().filter(r => r.type === 'delivery' && !r.isFullyPaid);
+  const total = records.reduce((sum, r) => sum + (r.totalAmount - r.paidAmount), 0);
+  return { total, count: records.length };
+}
+/** 获取商户最近送货日期 */
+function getLastDeliveryDate(merchantId) {
+  const records = getRecords().filter(r => r.merchantId === merchantId);
+  if (!records.length) return '';
+  records.sort((a, b) => b.date.localeCompare(a.date));
+  return records[0].date;
+}
+
+// ==================== 编辑状态 ====================
+let editingRecordId = null;   // 正在编辑的记录ID
+let viewingMerchantId = null; // 正在查看的商户ID
+let recordType = 'delivery';  // 'delivery' 送货 或 'stall' 摆摊
+
+// ==================== 货品列表管理 ====================
+
+/** 当前表单的货品列表 [{name, quantity, unit}] */
+let itemList = [];
+
+/** 常用货品列表（可从localStorage自定义） */
+const DEFAULT_COMMON_ITEMS = ['草鱼','鲈鱼','鲫鱼','带鱼','黄花鱼','石斑鱼','基围虾','对虾','龙虾','螃蟹','鲍鱼','海参','花蛤','扇贝','生蚝','鱿鱼','墨鱼'];
+function getCommonItems() {
+  try { return JSON.parse(localStorage.getItem(PREFIX + 'commonItems') || 'null') || DEFAULT_COMMON_ITEMS; } catch(e) { return DEFAULT_COMMON_ITEMS; }
+}
+function saveCommonItems(list) { localStorage.setItem(PREFIX + 'commonItems', JSON.stringify(list)); }
+
+/** 渲染货品筹码 */
+function renderItemChips() {
+  const container = document.getElementById('itemChips');
+  if (!container) return;
+  if (itemList.length === 0) {
+    container.innerHTML = '<div style="font-size:13px;color:var(--text-secondary);padding:4px 0;">暂未添加货品，点击下方按钮添加</div>';
+    return;
+  }
+  container.innerHTML = itemList.map((item, idx) => {
+    const displayStr = item.name + (item.quantity ? item.quantity : '') + (item.unit || '');
+    return `<span class="item-chip">${displayStr}<span class="chip-del" onclick="removeItem(${idx})">✕</span></span>`;
+  }).join('');
+}
+
+/** 添加一个货品 */
+function addItemToRecord(name, quantity, unit) {
+  itemList.push({ name: name.trim(), quantity: quantity.trim(), unit: unit.trim() || '斤' });
+  renderItemChips();
+  updateTotalFromItems();
+}
+
+/** 删除一个货品 */
+function removeItem(index) {
+  itemList.splice(index, 1);
+  renderItemChips();
+  updateTotalFromItems();
+}
+
+/** 获取货品拼接字符串 */
+function getItemsString() {
+  return itemList.map(item => {
+    return item.name + (item.quantity || '') + (item.unit || '');
+  }).join('、');
+}
+
+/** 解析货品字符串回itemList */
+function parseItemsString(str) {
+  if (!str || !str.trim()) return [];
+  const parts = str.split('、').filter(s => s.trim());
+  return parts.map(p => {
+    p = p.trim();
+    // Try to match: name + number + unit or name + unit or just name
+    // Common units: 斤, 只, 条, 个, 两, 公斤, 箱, 袋
+    const unitMatch = p.match(/([斤只条个两公斤箱袋尾]|kg|KG|g)$/);
+    let unit = '';
+    let remainder = p;
+    if (unitMatch) {
+      unit = unitMatch[1];
+      remainder = p.slice(0, -unit.length).trim();
+    }
+    // Extract number from remainder
+    const numMatch = remainder.match(/^(.+?)\s*(\d+(?:\.\d+)?)\s*$/);
+    let name = remainder;
+    let quantity = '';
+    if (numMatch) {
+      name = numMatch[1].trim();
+      quantity = numMatch[2];
+    }
+    return { name, quantity, unit };
+  });
+}
+
+/** 尝试根据货品总价反推每条单价（仅展示，不用于保存） */
+function updateTotalFromItems() {
+  // This is a no-op for now - total is entered separately
+}
+
+/** 打开添加货品弹窗 */
+function openItemModal(prefillName) {
+  const nameVal = prefillName || '';
+  showModal('添加货品', `
+    <div class="item-modal-inner">
+      <div class="item-field">
+        <span class="item-field-label">货品名称</span>
+        <input class="form-input" id="itemModalName" value="${nameVal}" placeholder="如：草鱼" style="width:100%;">
+      </div>
+      <div class="item-field">
+        <span class="item-field-label">数量</span>
+        <input class="form-input" id="itemModalQty" type="number" step="0.1" min="0" placeholder="如：10" style="width:100%;">
+      </div>
+      <div class="item-field">
+        <span class="item-field-label">单位</span>
+        <input class="form-input" id="itemModalUnit" value="斤" placeholder="如：斤、只、条" style="width:100%;">
+      </div>
+    </div>
+  `, `
+    <button class="btn btn-outline" onclick="closeModal()">取消</button>
+    <button class="btn btn-primary" onclick="confirmAddItem()">添加</button>
+  `, false);
+  // Auto-focus the name field
+  setTimeout(() => {
+    const inp = document.getElementById('itemModalName');
+    if (inp) inp.focus();
+  }, 100);
+}
+
+/** 确认添加货品 */
+function confirmAddItem() {
+  const name = document.getElementById('itemModalName').value.trim();
+  const qty = document.getElementById('itemModalQty').value.trim();
+  const unit = document.getElementById('itemModalUnit').value.trim() || '斤';
+  if (!name) {
+    showModal('提示', '请输入货品名称', getCloseBtn());
+    return;
+  }
+  addItemToRecord(name, qty, unit);
+  closeModal();
+}
+
+/** 渲染常用货品快捷按钮 */
+function renderQuickItems() {
+  const container = document.getElementById('quickItems');
+  if (!container) return;
+  const items = getCommonItems();
+  let html = '<span class="quick-label">常用货品：</span>';
+  items.forEach(name => {
+    html += `<span class="quick-item-btn"><span onclick="openItemModal('${name}')">${name}</span><span class="del-quick" onclick="event.stopPropagation();removeCommonItem('${name}')">✕</span></span>`;
+  });
+  html += `<span class="add-quick-btn" onclick="addCommonItem()">＋新增</span>`;
+  container.innerHTML = html;
+}
+function removeCommonItem(name) {
+  let items = getCommonItems();
+  items = items.filter(i => i !== name);
+  saveCommonItems(items);
+  renderQuickItems();
+}
+function addCommonItem() {
+  showModal('添加常用货品', '<input class="form-input" id="newCommonItemInput" placeholder="输入货品名称" style="font-size:16px;">', `
+    <button class="btn btn-outline" onclick="closeModal()">取消</button>
+    <button class="btn btn-primary" onclick="confirmAddCommonItem()">添加</button>
+  `, false);
+  setTimeout(() => document.getElementById('newCommonItemInput').focus(), 100);
+}
+function confirmAddCommonItem() {
+  const name = document.getElementById('newCommonItemInput').value.trim();
+  if (!name) { showModal('提示', '请输入货品名称', getCloseBtn()); return; }
+  let items = getCommonItems();
+  if (items.includes(name)) { showModal('提示', '该货品已存在', getCloseBtn()); return; }
+  items.push(name);
+  saveCommonItems(items);
+  closeModal();
+  renderQuickItems();
+}
+
+/** 切换记录类型（送货/摆摊） */
+function switchRecordType(type) {
+  recordType = type;
+  const deliveryBtn = document.getElementById('typeDeliveryBtn');
+  const stallBtn = document.getElementById('typeStallBtn');
+  if (!deliveryBtn || !stallBtn) return;
+
+  if (type === 'delivery') {
+    deliveryBtn.style.background = 'var(--primary)';
+    deliveryBtn.style.color = '#fff';
+    deliveryBtn.style.border = 'none';
+    stallBtn.style.background = 'var(--bg)';
+    stallBtn.style.color = 'var(--text-secondary)';
+    stallBtn.style.border = '1px solid var(--border)';
+    document.getElementById('merchantSelectGroup').style.display = 'block';
+    document.getElementById('stallDisplayGroup').style.display = 'none';
+  } else {
+    // 如果之前选过商户，切到摆摊时清空货品和金额
+    if (document.getElementById('recordMerchant').value) {
+      itemList = [];
+      renderItemChips();
+      document.getElementById('recordTotal').value = '';
+      document.getElementById('recordPaid').value = '';
+    }
+    deliveryBtn.style.background = 'var(--bg)';
+    deliveryBtn.style.color = 'var(--text-secondary)';
+    deliveryBtn.style.border = '1px solid var(--border)';
+    stallBtn.style.background = 'var(--primary)';
+    stallBtn.style.color = '#fff';
+    stallBtn.style.border = 'none';
+    document.getElementById('merchantSelectGroup').style.display = 'none';
+    document.getElementById('stallDisplayGroup').style.display = 'block';
+  }
+}
+
+// ==================== UI 渲染 ====================
+
+// ----- 页面切换 -----
+function switchTab(pageId, btn) {
+  // 更新tab
+  document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  // 显示页面
+  showPage(pageId);
+}
+function showPage(pageId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const el = document.getElementById(pageId);
+  if (el) el.classList.add('active');
+  // 更新header标题
+  const titles = {
+    pageHome: '卢氏记账V1.0',
+    pageRecord: editingRecordId ? '编辑记录' : '✏️ 记账',
+    pageMerchantList: '🏪 商户',
+    pageMerchantDetail: document.getElementById('merchantDetailName')?.textContent || '商户详情',
+    pageSettings: '📊 经营'
+  };
+  document.getElementById('headerTitle').textContent = titles[pageId] || '卢氏记账V1.0';
+  // 隐藏/显示右上角按钮
+  const headerRight = document.getElementById('headerRight');
+  headerRight.innerHTML = '';
+  // 渲染页面内容
+  if (pageId === 'pageHome') renderHome();
+  else if (pageId === 'pageRecord') renderRecordForm();
+  else if (pageId === 'pageMerchantList') renderMerchantList();
+  else if (pageId === 'pageMerchantDetail' && viewingMerchantId) renderMerchantDetail(viewingMerchantId);
+  else if (pageId === 'pageSettings') renderSettings();
+
+}
+
+// ----- 首页渲染 -----
+function renderHome() {
+  const d = new Date();
+  const dateStr = today();
+  document.getElementById('todayDate').textContent = `${formatDate(dateStr)} ${getWeekday(dateStr)}`;
+
+  const todayRecords = getTodayRecords();
+  const count = todayRecords.length;
+  const total = todayRecords.reduce((s, r) => s + r.totalAmount, 0);
+  const paid = todayRecords.reduce((s, r) => s + r.paidAmount, 0);
+  const unpaid = total - paid;
+
+  document.getElementById('todayCount').textContent = count;
+  document.getElementById('todayTotal').textContent = '¥' + total;
+  document.getElementById('todayPaid').textContent = '¥' + paid;
+  document.getElementById('todayUnpaid').textContent = '¥' + unpaid;
+
+  // 总欠款
+  const debt = calcTotalDebt();
+  document.getElementById('totalDebt').textContent = '¥' + debt.total;
+  document.getElementById('totalUnsettled').textContent = `共${debt.count}笔未结清`;
+
+  // 渲染今日记录详情（最多显示8条，点击查看更多展开全部）
+  const todayDetailEl = document.getElementById('todayRecordsDetail');
+  const emptyTodayEl = document.getElementById('emptyTodayDetail');
+  if (todayRecords.length === 0) {
+    todayDetailEl.innerHTML = '';
+    emptyTodayEl.style.display = 'block';
+  } else {
+    emptyTodayEl.style.display = 'none';
+    const showAll = window._showAllToday || false;
+    const displayRecords = showAll ? todayRecords : todayRecords.slice(0, 5);
+    const hasMore = todayRecords.length > 5;
+    let html = displayRecords.map(r => buildTodayRecordItem(r)).join('');
+    if (hasMore) {
+      const moreText = showAll ? '收起 ▲' : `共${todayRecords.length}条，查看更多 ▼`;
+      html += `<li style="text-align:center;padding:10px 0;color:var(--primary);font-size:14px;cursor:pointer;" onclick="toggleTodayMore()">${moreText}</li>`;
+    }
+    todayDetailEl.innerHTML = html;
+  }
+}
+
+/** 构建今日记录详情项（无左滑，突出支付状态） */
+function buildTodayRecordItem(r) {
+  const isPaid = r.isFullyPaid;
+  const isPartial = r.paidAmount > 0 && !r.isFullyPaid;
+  const statusIcon = isPaid ? '✅' : (isPartial ? '⚠️' : '❌');
+  const statusText = isPaid ? '已付清' : (isPartial ? '部分付' : '未付');
+  const statusClass = isPaid ? 'status-paid' : (isPartial ? 'status-partial' : 'status-unpaid');
+  const debtAmount = r.totalAmount - r.paidAmount;
+  const itemsPreview = r.items.length > 25 ? r.items.slice(0, 25) + '...' : r.items;
+
+  const typeBadge = r.type === 'stall'
+    ? '<span style="display:inline-block;background:#FFF3E0;color:#E65100;padding:2px 6px;border-radius:4px;font-size:12px;margin-right:6px;font-weight:normal;">🏪 摆摊</span>'
+    : '<span style="display:inline-block;background:#E3F2FD;color:#1565C0;padding:2px 6px;border-radius:4px;font-size:12px;margin-right:6px;font-weight:normal;">📦 送货</span>';
+
+  return `<li class="record-item" onclick="viewRecordDetail('${r.id}')">
+    <div class="record-info">
+      <div class="record-merchant">${typeBadge}${r.merchantName || '(已删除商户)'}</div>
+      <div class="record-items">${itemsPreview}${r.note ? ' · ' + r.note : ''}</div>
+    </div>
+    <div class="record-right">
+      <div class="record-amount">¥${r.totalAmount}</div>
+      <div class="record-status ${statusClass}">${statusIcon}${statusText}${(!isPaid && debtAmount > 0) ? '<br><span style="color:var(--danger);font-size:11px;">还欠¥' + debtAmount + '</span>' : ''}</div>
+    </div>
+  </li>`;
+}
+
+/** 切换今日记录展开/收起 */
+function toggleTodayMore() {
+  window._showAllToday = !window._showAllToday;
+  renderHome();
+}
+
+/** 获取日期范围 */
+function getDateRange(mode) {
+  const now = new Date();
+  const todayStr = today();
+  const y = now.getFullYear();
+  const m = now.getMonth();
+
+  switch (mode) {
+    case 'day':
+      return { start: todayStr, end: todayStr };
+    case 'week': {
+      const dayOfWeek = now.getDay();
+      const diff = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+      const start = new Date(now);
+      start.setDate(now.getDate() - diff);
+      const end = new Date(start);
+      end.setDate(start.getDate() + 6);
+      return { start: fmtDate(start), end: fmtDate(end) };
+    }
+    case 'month':
+      return { start: `${y}-${String(m+1).padStart(2,'0')}-01`, end: todayStr };
+    case 'quarter': {
+      const qStart = new Date(now);
+      qStart.setDate(now.getDate() - 90);
+      return { start: fmtDate(qStart), end: todayStr };
+    }
+    case 'year':
+      return { start: `${y}-01-01`, end: todayStr };
+    case 'all':
+      return { start: '2000-01-01', end: '2099-12-31' };
+    default:
+      return { start: '2000-01-01', end: '2099-12-31' };
+  }
+}
+function fmtDate(d) {
+  const y = d.getFullYear();
+  const mo = String(d.getMonth() + 1).padStart(2, '0');
+  const da = String(d.getDate()).padStart(2, '0');
+  return `${y}-${mo}-${da}`;
+}
+
+/** 构建记录列表项（带左滑） */
+function buildRecordItem(r, showSlide = true) {
+  const statusText = r.isFullyPaid ? '✅已付' : (r.paidAmount > 0 ? '⚠️部分' : '❌未付');
+  const statusClass = r.isFullyPaid ? 'status-paid' : (r.paidAmount > 0 ? 'status-partial' : 'status-unpaid');
+  const itemsPreview = r.items.length > 20 ? r.items.slice(0, 20) + '...' : r.items;
+
+  if (!showSlide) {
+    return `<li class="record-item" onclick="viewRecordDetail('${r.id}')">
+      <div class="record-info">
+        <div class="record-merchant">${r.merchantName || '(已删除商户)'}</div>
+        <div class="record-items">${itemsPreview}${r.note ? ' · ' + r.note : ''}</div>
+      </div>
+      <div class="record-right">
+        <div class="record-amount">¥${r.totalAmount}</div>
+        <div class="record-status ${statusClass}">${statusText}</div>
+      </div>
+    </li>`;
+  }
+
+  return `<li class="record-item-wrap">
+    <div class="record-slide-actions" id="slideActions_${r.id}">
+      ${!r.isFullyPaid ? `<button class="slide-btn pay" onclick="quickPay('${r.id}')">标记已付</button>` : ''}
+      <button class="slide-btn edit" onclick="editRecord('${r.id}')">编辑</button>
+      <button class="slide-btn delete" onclick="quickDeleteRecord('${r.id}')">删除</button>
+    </div>
+    <div class="record-content" id="recordContent_${r.id}">
+      <div class="record-item" onclick="viewRecordDetail('${r.id}')">
+        <div class="record-info">
+          <div class="record-merchant">${r.merchantName || '(已删除商户)'}</div>
+          <div class="record-items">${itemsPreview}${r.note ? ' · ' + r.note : ''}</div>
+        </div>
+        <div class="record-right">
+          <div class="record-amount">¥${r.totalAmount}</div>
+          <div class="record-status ${statusClass}">${statusText}</div>
+        </div>
+      </div>
+    </div>
+  </li>`;
+}
+
+// ===== 左滑功能 =====
+let slideTouch = null;
+document.addEventListener('touchstart', function(e) {
+  const wrap = e.target.closest('.record-item-wrap');
+  if (!wrap) { closeAllSlides(); return; }
+  const touch = e.touches[0];
+  slideTouch = { startX: touch.clientX, el: wrap, content: wrap.querySelector('.record-content'), actions: wrap.querySelector('.record-slide-actions') };
+}, { passive: true });
+
+document.addEventListener('touchmove', function(e) {
+  if (!slideTouch) return;
+  const touch = e.touches[0];
+  const diff = slideTouch.startX - touch.clientX;
+  if (diff > 30) {
+    slideTouch.content.classList.add('slid');
+    if (slideTouch.actions) slideTouch.actions.classList.add('show');
+    slideTouch = null;
+  } else if (diff < -30) {
+    slideTouch.content.classList.remove('slid');
+    if (slideTouch.actions) slideTouch.actions.classList.remove('show');
+    slideTouch = null;
+  }
+}, { passive: true });
+
+document.addEventListener('touchend', function() { slideTouch = null; }, { passive: true });
+
+function closeAllSlides() {
+  document.querySelectorAll('.record-content.slid').forEach(el => el.classList.remove('slid'));
+  document.querySelectorAll('.record-slide-actions.show').forEach(el => el.classList.remove('show'));
+}
+
+/** 快速标记已付 */
+function quickPay(id) {
+  updateRecord(id, { paidAmount: getRecords().find(r => r.id === id).totalAmount });
+  renderHome();
+}
+
+/** 快速删除记录 */
+function quickDeleteRecord(id) {
+  if (!confirm('确认删除这条记录？')) return;
+  deleteRecordById(id);
+  renderHome();
+}
+
+// ===== 记录详情弹窗 =====
+function viewRecordDetail(id) {
+  const records = getRecords();
+  const r = records.find(rec => rec.id === id);
+  if (!r) return;
+  const statusText = r.isFullyPaid ? '✅ 已付清' : (r.paidAmount > 0 ? '⚠️ 部分付款' : '❌ 未付款');
+  const statusColor = r.isFullyPaid ? 'var(--success)' : (r.paidAmount > 0 ? 'var(--warning)' : 'var(--danger)');
+  const unpaid = r.totalAmount - r.paidAmount;
+
+  showModal('记录详情', `
+    <p><strong>商户：</strong>${r.merchantName || '(已删除)'}</p>
+    <p><strong>日期：</strong>${r.date} ${getWeekday(r.date)}</p>
+    <p><strong>货品：</strong>${r.items || '-'}</p>
+    <p><strong>总金额：</strong>¥${r.totalAmount.toFixed(2)}</p>
+    <p><strong>已付金额：</strong>¥${r.paidAmount.toFixed(2)}</p>
+    <p style="color:${statusColor};font-weight:600;">${statusText}${unpaid > 0 ? '  (欠款 ¥' + unpaid.toFixed(2) + ')' : ''}</p>
+    ${r.note ? `<p><strong>备注：</strong>${r.note}</p>` : ''}
+  `, `
+    <button class="btn btn-outline" onclick="closeModal()">关闭</button>
+    ${!r.isFullyPaid ? `<button class="btn btn-success" onclick="detailMarkPaid('${r.id}')">标记已付</button>` : ''}
+    <button class="btn btn-primary" onclick="editRecord('${r.id}');closeModal()">编辑</button>
+  `);
+}
+function detailMarkPaid(id) {
+  const r = getRecords().find(rec => rec.id === id);
+  if (r) { updateRecord(id, { paidAmount: r.totalAmount }); renderHome(); }
+  closeModal();
+}
+
+// ===== 编辑记录 =====
+function editRecord(id) {
+  const r = getRecords().find(rec => rec.id === id);
+  if (!r) return;
+  editingRecordId = id;
+  switchTab('pageRecord', document.querySelector('[data-page=pageRecord]'));
+}
+
+// ----- 记账表单渲染 -----
+function renderRecordForm() {
+  const merchants = getMerchants();
+  const sel = document.getElementById('recordMerchant');
+  const currentVal = sel.value;
+
+  sel.innerHTML = '<option value="">-- 选择商户 --</option>' +
+    merchants.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+
+  // 渲染常用货品快捷按钮
+  renderQuickItems();
+
+  // 重置类型显示
+  if (editingRecordId) {
+    const r = getRecords().find(rec => rec.id === editingRecordId);
+    if (r) {
+      // 恢复编辑记录的type
+      recordType = r.type || 'delivery';
+      switchRecordType(recordType);
+      sel.value = r.merchantId;
+      document.getElementById('recordDate').value = r.date;
+      // Parse items from string
+      itemList = parseItemsString(r.items);
+      renderItemChips();
+      document.getElementById('recordTotal').value = r.totalAmount;
+      document.getElementById('recordPaid').value = r.paidAmount;
+      document.getElementById('recordNote').value = r.note;
+      return;
+    }
+  }
+
+  // 新建模式：确保类型切换显示正确
+  if (!editingRecordId) {
+    recordType = 'delivery';
+    switchRecordType('delivery');
+  }
+
+  // 新建模式
+  if (!document.getElementById('recordDate').value) {
+    document.getElementById('recordDate').value = today();
+  }
+  // 如果之前选了商户但没保存，保留选择
+  if (!currentVal && merchants.length > 0 && !editingRecordId) {
+    sel.value = merchants[0].id;
+  }
+  // 重置itemList（新建模式下）
+  if (!editingRecordId) {
+    itemList = [];
+    renderItemChips();
+    document.getElementById('recordTotal').value = '';
+    document.getElementById('recordPaid').value = '';
+    document.getElementById('recordNote').value = '';
+  }
+
+  // 选商户后自动填充上次货品
+  sel.onchange = function() {
+    const mid = this.value;
+    if (!mid || editingRecordId) return;
+    const merchantRecords = getRecords().filter(r => r.merchantId === mid);
+    merchantRecords.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    if (merchantRecords.length > 0) {
+      itemList = parseItemsString(merchantRecords[0].items);
+      renderItemChips();
+    }
+  };
+}
+
+/** 全付按钮 */
+function setFullyPaid() {
+  const total = document.getElementById('recordTotal').value;
+  document.getElementById('recordPaid').value = total || '0';
+}
+
+/** 标记已支付（快捷） */
+function markAsPaid() {
+  const total = document.getElementById('recordTotal').value;
+  if (!total || Number(total) <= 0) {
+    showModal('提示', '请先填写总金额', getCloseBtn());
+    return;
+  }
+  document.getElementById('recordPaid').value = total;
+  saveRecord();
+}
+
+/** 保存记录 */
+function saveRecord() {
+  const isStall = recordType === 'stall';
+  const merchantId = isStall ? 'stall' : document.getElementById('recordMerchant').value;
+  const merchantName = isStall ? '摆摊/自来客' : (() => {
+    const merchants = getMerchants();
+    const merchant = merchants.find(m => m.id === merchantId);
+    return merchant ? merchant.name : '';
+  })();
+  const date = document.getElementById('recordDate').value;
+  const items = getItemsString();
+  const total = Number(document.getElementById('recordTotal').value) || 0;
+  const paid = Number(document.getElementById('recordPaid').value) || 0;
+  const note = document.getElementById('recordNote').value.trim();
+
+  if (!isStall && !merchantId) { showModal('提示', '请选择商户', getCloseBtn()); return; }
+  if (!date) { showModal('提示', '请选择日期', getCloseBtn()); return; }
+  if (!items) { showModal('提示', '请添加至少一个货品', getCloseBtn()); return; }
+  if (total <= 0) { showModal('提示', '请输入总金额', getCloseBtn()); return; }
+  if (paid > total) { showModal('提示', '已付金额不能大于总金额', getCloseBtn()); return; }
+
+  if (editingRecordId) {
+    updateRecord(editingRecordId, {
+      type: recordType, merchantId, merchantName, date, items, totalAmount: total, paidAmount: paid, note
+    });
+    editingRecordId = null;
+  } else {
+    addRecord({ type: recordType, merchantId, merchantName, date, items, totalAmount: total, paidAmount: paid, note });
+  }
+
+  // 清空表单（保留商户和日期）
+  itemList = [];
+  renderItemChips();
+  document.getElementById('recordTotal').value = '';
+  document.getElementById('recordPaid').value = '';
+  document.getElementById('recordNote').value = '';
+
+  showModal('成功', '记录已保存 ✅', `<button class="btn btn-primary" onclick="closeModal();switchTab('pageHome', document.querySelector('[data-page=pageHome]'))">返回首页</button>`);
+}
+
+// ----- 商户列表渲染 -----
+function renderMerchantList() {
+  const merchants = getMerchants();
+  const keyword = (document.getElementById('merchantSearch').value || '').trim().toLowerCase();
+  const filtered = keyword ? merchants.filter(m => m.name.toLowerCase().includes(keyword)) : merchants;
+
+  const listEl = document.getElementById('merchantList');
+  const emptyEl = document.getElementById('emptyMerchant');
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = '';
+    emptyEl.style.display = 'block';
+    return;
+  }
+  emptyEl.style.display = 'none';
+
+  listEl.innerHTML = filtered.map(m => {
+    const debt = calcMerchantDebt(m.id);
+    const lastDate = getLastDeliveryDate(m.id);
+    return `<li class="merchant-item" onclick="openMerchantDetail('${m.id}')">
+      <div class="merchant-avatar">🏪</div>
+      <div class="merchant-info">
+        <div class="merchant-name">${m.name}</div>
+        <div class="merchant-meta">${lastDate ? '最近: ' + formatDate(lastDate) : '暂无记录'} ${m.phone ? '· ' + m.phone : ''}</div>
+      </div>
+      <div class="merchant-debt">${debt > 0 ? '欠¥' + debt : ''}</div>
+    </li>`;
+  }).join('');
+}
+
+// ----- 商户详情 -----
+function openMerchantDetail(id) {
+  viewingMerchantId = id;
+  showPage('pageMerchantDetail');
+}
+function renderMerchantDetail(id) {
+  const m = getMerchants().find(mm => mm.id === id);
+  if (!m) { showPage('pageMerchantList'); return; }
+
+  document.getElementById('merchantDetailName').textContent = m.name;
+  document.getElementById('headerTitle').textContent = m.name;
+
+  // 信息
+  document.getElementById('merchantDetailInfo').innerHTML = `
+    <div class="info-row"><span class="info-label">电话</span><span class="info-value">${m.phone ? '<a href="tel:' + m.phone + '">' + m.phone + '</a>' : '未填写'}</span></div>
+    <div class="info-row"><span class="info-label">地址</span><span class="info-value">${m.address || '未填写'}</span></div>
+    ${m.note ? `<div class="info-row"><span class="info-label">备注</span><span class="info-value">${m.note}</span></div>` : ''}
+  `;
+
+  // 统计
+  const records = getMerchantRecords(id);
+  const totalAmount = records.reduce((s, r) => s + r.totalAmount, 0);
+  const paidAmount = records.reduce((s, r) => s + r.paidAmount, 0);
+  const debt = totalAmount - paidAmount;
+  document.getElementById('merchantDetailStats').innerHTML = `
+    <div class="detail-stat"><div class="num">${records.length}</div><div class="label">总次数</div></div>
+    <div class="detail-stat"><div class="num">¥${totalAmount}</div><div class="label">总金额</div></div>
+    <div class="detail-stat"><div class="num green">¥${paidAmount}</div><div class="label">已收</div></div>
+    <div class="detail-stat"><div class="num red">¥${Math.max(0, debt)}</div><div class="label">未收</div></div>
+  `;
+
+  // 记录列表
+  records.sort((a, b) => b.date.localeCompare(a.date) || new Date(b.createdAt) - new Date(a.createdAt));
+  const listEl = document.getElementById('merchantDetailRecords');
+  const emptyEl = document.getElementById('emptyMerchantDetail');
+  if (records.length === 0) {
+    listEl.innerHTML = '';
+    emptyEl.style.display = 'block';
+  } else {
+    emptyEl.style.display = 'none';
+    listEl.innerHTML = records.map(r => buildRecordItem(r, false)).join('');
+  }
+}
+
+/** 一键结清 */
+function settleMerchant() {
+  if (!viewingMerchantId) return;
+  const records = getMerchantRecords(viewingMerchantId).filter(r => !r.isFullyPaid);
+  if (records.length === 0) { showModal('提示', '该商户已全部结清', getCloseBtn()); return; }
+  if (!confirm('确认一键结清该商户所有未付记录？')) return;
+  records.forEach(r => {
+    updateRecord(r.id, { paidAmount: r.totalAmount });
+  });
+  renderMerchantDetail(viewingMerchantId);
+  renderHome();
+  showModal('成功', '已全部结清 ✅', getCloseBtn());
+}
+
+/** 删除商户确认 */
+function deleteMerchantConfirm() {
+  if (!viewingMerchantId) return;
+  const debt = calcMerchantDebt(viewingMerchantId);
+  if (debt > 0) {
+    showModal('提示', `该商户尚有欠款 ¥${debt}，无法直接删除。请先结清欠款再删除。`, getCloseBtn());
+    return;
+  }
+  showModal('确认删除', '删除后将同时清除该商户的所有记录，此操作不可撤销。确认删除？', `
+    <button class="btn btn-outline" onclick="closeModal()">取消</button>
+    <button class="btn btn-danger" onclick="confirmDeleteMerchant()">确认删除</button>
+  `);
+}
+function confirmDeleteMerchant() {
+  if (!viewingMerchantId) return;
+  deleteMerchantById(viewingMerchantId);
+  viewingMerchantId = null;
+  closeModal();
+  showPage('pageMerchantList');
+}
+
+// ----- 新建商户弹窗 -----
+function openAddMerchantModal(editData) {
+  const isEdit = !!editData;
+  const title = isEdit ? '编辑商户' : '新建商户';
+  const nameVal = isEdit ? editData.name : '';
+  const phoneVal = isEdit ? editData.phone : '';
+  const addressVal = isEdit ? editData.address : '';
+  const noteVal = isEdit ? editData.note : '';
+
+  showModal(title, `
+    <div style="margin-bottom:10px;">
+      <label style="font-size:14px;color:var(--text-secondary);font-weight:600;margin-bottom:4px;display:block;">商户名称 *</label>
+      <input class="form-input" id="modalMerchantName" value="${nameVal}" placeholder="如：老王餐馆">
+    </div>
+    <div style="margin-bottom:10px;">
+      <label style="font-size:14px;color:var(--text-secondary);font-weight:600;margin-bottom:4px;display:block;">电话</label>
+      <input class="form-input" id="modalMerchantPhone" value="${phoneVal}" placeholder="选填">
+    </div>
+    <div style="margin-bottom:10px;">
+      <label style="font-size:14px;color:var(--text-secondary);font-weight:600;margin-bottom:4px;display:block;">地址</label>
+      <input class="form-input" id="modalMerchantAddress" value="${addressVal}" placeholder="选填">
+    </div>
+    <div style="margin-bottom:10px;">
+      <label style="font-size:14px;color:var(--text-secondary);font-weight:600;margin-bottom:4px;display:block;">备注</label>
+      <input class="form-input" id="modalMerchantNote" value="${noteVal}" placeholder="选填">
+    </div>
+  `, `
+    <button class="btn btn-outline" onclick="closeModal()">取消</button>
+    <button class="btn btn-primary" onclick="${isEdit ? 'saveEditMerchant(\'' + editData.id + '\')' : 'saveNewMerchant()'}">保存</button>
+  `, false);
+}
+function saveNewMerchant() {
+  const name = document.getElementById('modalMerchantName').value.trim();
+  if (!name) { showModal('提示', '请输入商户名称', getCloseBtn()); return; }
+  const merchant = addMerchant({
+    name,
+    phone: document.getElementById('modalMerchantPhone').value,
+    address: document.getElementById('modalMerchantAddress').value,
+    note: document.getElementById('modalMerchantNote').value
+  });
+  if (!merchant) { showModal('提示', '商户名称不能为空', getCloseBtn()); return; }
+  closeModal();
+  // 刷新商户列表和记账表单
+  renderMerchantList();
+  renderRecordForm();
+}
+function saveEditMerchant(id) {
+  const name = document.getElementById('modalMerchantName').value.trim();
+  if (!name) { showModal('提示', '请输入商户名称', getCloseBtn()); return; }
+  updateMerchant(id, {
+    name,
+    phone: document.getElementById('modalMerchantPhone').value,
+    address: document.getElementById('modalMerchantAddress').value,
+    note: document.getElementById('modalMerchantNote').value
+  });
+  closeModal();
+  renderMerchantList();
+  if (viewingMerchantId === id) renderMerchantDetail(id);
+}
+
+// ----- 经营页面（原"我的"改版） -----
+// ===== 经营页面状态 =====
+let settingsStatFilter = 'year';
+let settingsCustomStart = '';
+let settingsCustomEnd = '';
+let settingsMerchantFilter = 'all'; // 'all' 或 具体商户ID
+let settingsMerchantSearch = ''; // 经营页商户搜索关键词
+
+function renderSettings() {
+  const allRecords = getRecords();
+  const merchants = getMerchants();
+
+  // 📈 经营总览
+  const totalCount = allRecords.length;
+  const totalAmount = allRecords.reduce((s, r) => s + r.totalAmount, 0);
+  const totalPaid = allRecords.reduce((s, r) => s + r.paidAmount, 0);
+  const totalUnpaid = totalAmount - totalPaid;
+
+  document.getElementById('opsGrid').innerHTML = `
+    <div class="ops-item"><div class="ops-num blue">${merchants.length}</div><div class="ops-label">累计商户数</div></div>
+    <div class="ops-item"><div class="ops-num blue">${totalCount}</div><div class="ops-label">累计笔数</div></div>
+  `;
+  document.getElementById('opsGridFull').innerHTML = `
+    <div class="ops-item" style="display:flex;justify-content:space-around;">
+      <div><div class="ops-num">¥${totalAmount}</div><div class="ops-label">累计总金额</div></div>
+      <div><div class="ops-num green">¥${totalPaid}</div><div class="ops-label">累计已收</div></div>
+      <div><div class="ops-num red">¥${Math.max(0, totalUnpaid)}</div><div class="ops-label">累计未收</div></div>
+    </div>
+  `;
+
+  // 填充商户筛选下拉框
+  const filterSel = document.getElementById('settingsMerchantFilter');
+  if (filterSel) {
+    const currentVal = filterSel.value;
+    filterSel.innerHTML = '<option value="all">🏢 全部商户</option>' +
+      merchants.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+    // 恢复之前的选择
+    if (settingsMerchantFilter !== 'all') {
+      filterSel.value = settingsMerchantFilter;
+    }
+  }
+
+  // 📊 统计查询
+  renderSettingsStats();
+}
+
+/** 经营页统计查询渲染 */
+function renderSettingsStats() {
+  const range = getDateRange(settingsStatFilter);
+  let records;
+  if (settingsStatFilter === 'custom') {
+    const start = settingsCustomStart || today();
+    const end = settingsCustomEnd || today();
+    records = getRecords().filter(r => r.date >= start && r.date <= end);
+  } else {
+    records = getRecords().filter(r => r.date >= range.start && r.date <= range.end);
+  }
+
+  // Filter bar
+  const filterBtns = document.getElementById('settingsStatFilterBar');
+  if (filterBtns) {
+    const filters = [
+      { key: 'day', label: '今天' },
+      { key: 'week', label: '本周' },
+      { key: 'month', label: '本月' },
+      { key: 'year', label: '今年' },
+      { key: 'custom', label: '自定义' }
+    ];
+    filterBtns.innerHTML = filters.map(f =>
+      `<button class="stat-filter-btn ${settingsStatFilter === f.key ? 'active' : ''}" onclick="setSettingsStatFilter('${f.key}')">${f.label}</button>`
+    ).join('');
+  }
+
+  // 自定义日期区显示/隐藏
+  const customDateEl = document.getElementById('settingsCustomDate');
+  if (customDateEl) {
+    customDateEl.style.display = settingsStatFilter === 'custom' ? 'block' : 'none';
+    if (settingsStatFilter === 'custom') {
+      if (!document.getElementById('settingsDateStart').value) {
+        document.getElementById('settingsDateStart').value = settingsCustomStart || today();
+        document.getElementById('settingsDateEnd').value = settingsCustomEnd || today();
+      }
+    }
+  }
+
+  // 商户筛选（下拉 + 搜索）
+  if (settingsMerchantFilter !== 'all') {
+    records = records.filter(r => r.merchantId === settingsMerchantFilter);
+  }
+  if (settingsMerchantSearch) {
+    records = records.filter(r => r.merchantName.toLowerCase().includes(settingsMerchantSearch.toLowerCase()));
+  }
+
+  const count = records.length;
+  const total = records.reduce((s, r) => s + r.totalAmount, 0);
+  const paid = records.reduce((s, r) => s + r.paidAmount, 0);
+  const unpaid = total - paid;
+
+  const overviewEl = document.getElementById('settingsStatOverview');
+  if (overviewEl) {
+    overviewEl.innerHTML = `
+      <div class="stat-box"><div class="num blue">${count}</div><div class="label">笔数</div></div>
+      <div class="stat-box"><div class="num">¥${total}</div><div class="label">总金额</div></div>
+      <div class="stat-box"><div class="num green">¥${paid}</div><div class="label">已收</div></div>
+      <div class="stat-box"><div class="num red">¥${unpaid}</div><div class="label">未收</div></div>
+    `;
+  }
+
+  // 分类统计
+  const categoryEl = document.getElementById('settingsCategoryStats');
+  if (categoryEl) {
+    const deliveryRecords = records.filter(r => r.type === 'delivery');
+    const stallRecords = records.filter(r => r.type === 'stall');
+    const dTotal = deliveryRecords.reduce((s, r) => s + r.totalAmount, 0);
+    const dPaid = deliveryRecords.reduce((s, r) => s + r.paidAmount, 0);
+    const dUnpaid = dTotal - dPaid;
+    const sTotal = stallRecords.reduce((s, r) => s + r.totalAmount, 0);
+    const sPaid = stallRecords.reduce((s, r) => s + r.paidAmount, 0);
+    const sUnpaid = sTotal - sPaid;
+    categoryEl.innerHTML = `
+      <div style="font-size:14px;font-weight:600;color:var(--text-secondary);margin:8px 0 6px;">分类统计</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        <div style="background:#E3F2FD;border-radius:6px;padding:8px;text-align:center;">
+          <div style="font-size:12px;color:#1565C0;font-weight:600;">📦 送货收入</div>
+          <div style="font-size:13px;margin-top:2px;">总额 ¥${dTotal}<br>已收 ¥${dPaid}<br>未收 <span style="color:var(--danger);">¥${dUnpaid}</span></div>
+        </div>
+        <div style="background:#FFF3E0;border-radius:6px;padding:8px;text-align:center;">
+          <div style="font-size:12px;color:#E65100;font-weight:600;">🏪 摆摊收入</div>
+          <div style="font-size:13px;margin-top:2px;">总额 ¥${sTotal}<br>已收 ¥${sPaid}<br>未收 <span style="color:var(--danger);">¥${sUnpaid}</span></div>
+        </div>
+      </div>`;
+  }
+
+  // 按商户统计
+  const merchantStats = {};
+  records.forEach(r => {
+    if (!merchantStats[r.merchantName]) merchantStats[r.merchantName] = { name: r.merchantName, count: 0, total: 0, paid: 0 };
+    merchantStats[r.merchantName].count++;
+    merchantStats[r.merchantName].total += r.totalAmount;
+    merchantStats[r.merchantName].paid += r.paidAmount;
+  });
+  const msArr = Object.values(merchantStats).sort((a, b) => b.total - a.total);
+
+  const msEl = document.getElementById('settingsMerchantStats');
+  if (msEl) {
+    if (msArr.length === 0) {
+      msEl.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-secondary);font-size:14px;">暂无数据</div>';
+    } else {
+      msEl.innerHTML = msArr.map(ms => {
+        const paidRatio = ms.total > 0 ? Math.round(ms.paid / ms.total * 100) : 0;
+        const barColor = paidRatio >= 100 ? 'var(--success)' : (paidRatio >= 50 ? 'var(--warning)' : 'var(--danger)');
+        return `<div class="merchant-stat-item">
+          <span class="ms-name">${ms.name}</span>
+          <span class="ms-count">${ms.count}笔</span>
+          <span class="ms-amount">¥${ms.total}</span>
+          <div class="ms-progress"><div class="bar" style="width:${paidRatio}%;background:${barColor};"></div></div>
+        </div>`;
+      }).join('');
+    }
+  }
+
+  // 每日趋势
+  const dailyMap = {};
+  records.forEach(r => {
+    if (!dailyMap[r.date]) dailyMap[r.date] = { date: r.date, total: 0, paid: 0, count: 0 };
+    dailyMap[r.date].total += r.totalAmount;
+    dailyMap[r.date].paid += r.paidAmount;
+    dailyMap[r.date].count++;
+  });
+  const dailyArr = Object.values(dailyMap).sort((a, b) => a.date.localeCompare(b.date));
+
+  const trendEl = document.getElementById('settingsDailyTrend');
+  if (trendEl) {
+    if (dailyArr.length === 0) {
+      trendEl.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-secondary);font-size:14px;">暂无数据</div>';
+    } else {
+      let html = '<table><thead><tr><th>日期</th><th>笔数</th><th>总金额</th><th>已收</th><th>未收</th></tr></thead><tbody>';
+      dailyArr.forEach(d => {
+        const up = d.total - d.paid;
+        html += `<tr>
+          <td>${formatDate(d.date)}</td>
+          <td>${d.count}</td>
+          <td>¥${d.total}</td>
+          <td class="green">¥${d.paid}</td>
+          <td class="red">¥${up}</td>
+        </tr>`;
+      });
+      html += '</tbody></table>';
+      trendEl.innerHTML = html;
+    }
+  }
+}
+
+function setSettingsStatFilter(key) {
+  settingsStatFilter = key;
+  if (key !== 'custom') {
+    settingsCustomStart = '';
+    settingsCustomEnd = '';
+  }
+  renderSettingsStats();
+}
+
+function applySettingsMerchantFilter() {
+  const sel = document.getElementById('settingsMerchantFilter');
+  if (sel) {
+    settingsMerchantFilter = sel.value;
+    // 选择了具体商户时清空搜索
+    if (settingsMerchantFilter !== 'all') {
+      const searchInput = document.getElementById('settingsMerchantSearch');
+      if (searchInput) { searchInput.value = ''; }
+      settingsMerchantSearch = '';
+    }
+    renderSettingsStats();
+  }
+}
+
+/** 经营页商户搜索 */
+function applySettingsMerchantSearch() {
+  const input = document.getElementById('settingsMerchantSearch');
+  if (!input) return;
+  settingsMerchantSearch = input.value.trim();
+  // 输入搜索时重置下拉为全部
+  if (settingsMerchantSearch) {
+    const sel = document.getElementById('settingsMerchantFilter');
+    if (sel) { sel.value = 'all'; }
+    settingsMerchantFilter = 'all';
+  }
+  renderSettingsStats();
+}
+
+function applySettingsCustomDate() {
+  settingsCustomStart = document.getElementById('settingsDateStart').value;
+  settingsCustomEnd = document.getElementById('settingsDateEnd').value;
+  if (!settingsCustomStart || !settingsCustomEnd) {
+    showModal('提示', '请选择开始和结束日期', getCloseBtn());
+    return;
+  }
+  renderSettingsStats();
+}
+
+// ==================== 数据管理 ====================
+
+/** 导出数据 */
+function exportData() {
+  const data = {
+    version: '1.0.0',
+    exportDate: new Date().toISOString(),
+    merchants: getMerchants(),
+    records: getRecords()
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `卢氏记账V1.0_备份_${today()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showModal('导出成功', `备份文件已下载，包含 ${data.merchants.length} 个商户和 ${data.records.length} 条记录`, getCloseBtn());
+}
+
+// 临时存储待导入的数据
+let pendingImportData = null;
+
+/** 导入数据 */
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.merchants || !data.records) {
+        showModal('导入失败', '文件格式不正确，请选择正确的备份文件', getCloseBtn());
+        return;
+      }
+      pendingImportData = data;
+      const exportDate = data.exportDate ? new Date(data.exportDate).toLocaleString() : '未知';
+      showModal('确认恢复', `备份日期：${exportDate}\n商户数：${data.merchants.length}\n记录数：${data.records.length}\n\n⚠️ 恢复将覆盖当前所有数据，确认继续？`, `
+        <button class="btn btn-outline" onclick="closeModal();pendingImportData=null">取消</button>
+        <button class="btn btn-danger" onclick="confirmImport()">确认恢复</button>
+      `);
+    } catch(err) {
+      showModal('导入失败', '文件解析失败，请确认选择的是正确的备份JSON文件', getCloseBtn());
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+function confirmImport() {
+  try {
+    const data = pendingImportData;
+    if (!data) { closeModal(); return; }
+    saveMerchants(data.merchants);
+    saveRecords(data.records);
+    pendingImportData = null;
+    closeModal();
+    showModal('恢复成功', `已成功恢复 ${data.merchants.length} 个商户和 ${data.records.length} 条记录`, `<button class="btn btn-primary" onclick="closeModal();switchTab('pageHome', document.querySelector('[data-page=pageHome]'))">返回首页</button>`);
+    renderHome();
+  } catch(e) {
+    pendingImportData = null;
+    showModal('恢复失败', '数据处理异常，请重试', getCloseBtn());
+  }
+}
+
+/** 数据迁移说明 */
+function showDataGuide() {
+  showModal('📖 数据迁移指南', `
+    <p><strong>1. 导出备份</strong><br>
+    在首页底部"数据管理"点击"导出数据备份"，文件会自动保存到手机的"下载"文件夹。</p>
+    <p><strong>2. 换新手机/新浏览器</strong><br>
+    在新手机上安装此PWA，打开后在首页底部"数据管理"点击"从备份恢复"，选择之前导出的JSON文件。</p>
+    <p><strong>3. 数据来源</strong><br>
+    所有数据保存在当前浏览器的本地存储中，清除浏览器数据会丢失。</p>
+    <p><strong>4. 建议</strong><br>
+    建议每周导出一次备份，并发送到微信/QQ保存一份，以防丢失。</p>
+    <p><strong>5. 注意事项</strong><br>
+    恢复数据会覆盖当前所有数据，请确认后再操作。</p>
+  `, getCloseBtn());
+}
+
+/** 清除所有数据 */
+function clearAllData() {
+  showModal('确认清除', '⚠️ 此操作将删除所有商户和记账数据，且不可恢复！确认继续？', `
+    <button class="btn btn-outline" onclick="closeModal()">取消</button>
+    <button class="btn btn-danger" onclick="confirmClearAll()">确认清除</button>
+  `);
+}
+function confirmClearAll() {
+  localStorage.removeItem(PREFIX + 'merchants');
+  localStorage.removeItem(PREFIX + 'records');
+  closeModal();
+  showModal('已清除', '所有数据已清除', `<button class="btn btn-primary" onclick="closeModal();switchTab('pageHome', document.querySelector('[data-page=pageHome]'))">返回首页</button>`);
+  renderHome();
+}
+
+// ==================== 弹窗管理 ====================
+function showModal(title, body, footerHTML, closeOnOverlay = true) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = typeof body === 'string' ? body.replace(/\n/g, '<br>') : body;
+  document.getElementById('modalFooter').innerHTML = footerHTML || '';
+  document.getElementById('modalOverlay').classList.add('show');
+  if (closeOnOverlay) {
+    document.getElementById('modalOverlay').onclick = closeModal;
+  } else {
+    document.getElementById('modalOverlay').onclick = null;
+  }
+}
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+}
+function getCloseBtn() {
+  return '<button class="btn btn-primary" onclick="closeModal()">确定</button>';
+}
+
+// ==================== 预置测试数据 ====================
+function initTestData() {
+  // 只有没有数据时才初始化
+  if (getMerchants().length > 0 || getRecords().length > 0) return;
+
+  // 商户
+  const m1 = addMerchant({ name: '老王餐馆', phone: '13800138001', address: '建设路88号' });
+  const m2 = addMerchant({ name: '海鲜大排档', phone: '13900139002', address: '滨海大道66号' });
+  const m3 = addMerchant({ name: '滨海酒楼', phone: '13700137003', address: '观海路12号' });
+
+  if (!m1 || !m2 || !m3) return;
+
+  // 记录 - 更新为多货品结构化内容
+  addRecord({ merchantId: m1.id, merchantName: '老王餐馆', date: '2026-05-06', items: '草鱼15斤、鲈鱼8斤、花蛤5斤', totalAmount: 1200, paidAmount: 1200 });
+  addRecord({ merchantId: m1.id, merchantName: '老王餐馆', date: '2026-05-08', items: '螃蟹10斤、基围虾5斤、鲍鱼2斤', totalAmount: 880, paidAmount: 0 });
+  addRecord({ merchantId: m2.id, merchantName: '海鲜大排档', date: '2026-05-05', items: '带鱼20斤、鲍鱼2斤、海参1斤', totalAmount: 2000, paidAmount: 1500 });
+  addRecord({ merchantId: m2.id, merchantName: '海鲜大排档', date: '2026-05-07', items: '龙虾5只、石斑鱼3条', totalAmount: 3500, paidAmount: 3500 });
+  addRecord({ merchantId: m3.id, merchantName: '滨海酒楼', date: '2026-05-08', items: '石斑鱼3条、对虾10斤、螃蟹8斤', totalAmount: 2500, paidAmount: 0 });
+}
+
+// ==================== 启动 ====================
+initTestData();
+renderHome();
+</script>
+</body>
+</html>
